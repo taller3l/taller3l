@@ -422,6 +422,25 @@ export default function App() {
         </div>
       </div>
 
+
+      {/* Franja de Respaldo y Marcas Aliadas */}
+      <div className="rounded-2xl bg-slate-900/80 border border-slate-800 px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <span className="text-xs font-semibold uppercase tracking-widest text-slate-400">
+          Respaldo y productos de calidad:
+        </span>
+        <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-8">
+          <div className="px-4 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-extrabold tracking-wide text-red-400">
+            PETRO-CANADA
+          </div>
+          <div className="px-4 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-extrabold tracking-wide text-amber-400">
+            GRC <span className="text-xs font-normal text-slate-400">Pastillas de Freno</span>
+          </div>
+          <div className="px-4 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-extrabold tracking-wide text-white">
+            WÜRTH
+          </div>
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         <div className="p-6 rounded-2xl bg-slate-800/40 border border-slate-800/80 hover:border-slate-700 transition-colors">
           <div className="w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-400 mb-4">
