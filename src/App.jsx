@@ -1,15 +1,17 @@
 import React, { useState, useEffect } from 'react';
+import { createClient } from '@supabase/supabase-js';
 import { 
-  import { createClient } from '@supabase/supabase-js';
-const supabaseUrl = '[https://fhyyzdpolbdoqrowfpyw.supabase.co](https://fhyyzdpolbdoqrowfpyw.supabase.co)';
-const supabaseAnonKey = 'sb_publishable_-0kaGsEYyiIsr5AUm-BzNg_nmivU1u3';
-const supabase = createClient(supabaseUrl, supabaseAnonKey);.
   Wrench, MapPin, Phone, Search, Calendar, User, CheckCircle2, 
   Settings, ExternalLink, QrCode, Shield, Clock, AlertCircle, 
   ChevronRight, ArrowRight, Share2, FileText, Plus, Navigation, Lock
 } from 'lucide-react';
 
-// --- CONFIGURACIÓN INICIAL (Base de datos en memoria del cliente) ---
+// --- CONEXIÓN A SUPABASE ---
+const supabaseUrl = 'https://fhyyzdpolbdoqrowfpyw.supabase.co';
+const supabaseAnonKey = 'sb_publishable_-0kaGsEYyiIsr5AUm-BzNg_nmivU1u3';
+const supabase = createClient(supabaseUrl, supabaseAnonKey);
+
+// --- CONFIGURACIÓN INICIAL ---
 const INITIAL_SETTINGS = {
   workshopName: 'Taller 3L',
   whatsappNumber: '50684469421',
@@ -120,6 +122,21 @@ export default function App() {
   const [newFindings, setNewFindings] = useState('');
   const [newPhotoUrl, setNewPhotoUrl] = useState('');
 
+  // Cargar vehículos desde Supabase al abrir la app
+  useEffect(() => {
+    const cargarDesdeSupabase = async () => {
+      const { data, error } = await supabase
+        .from('vehiculos')
+        .select('*')
+        .order('id', { ascending: false });
+
+      if (!error && data && data.length > 0) {
+        setVehicles(data);
+      }
+    };
+    cargarDesdeSupabase();
+  }, []);
+
   useEffect(() => {
     localStorage.setItem('taller3l_vehicles', JSON.stringify(vehicles));
   }, [vehicles]);
@@ -154,9 +171,22 @@ export default function App() {
     }
   };
 
-  const handleSearch = (e) => {
+  const handleSearch = async (e) => {
     e.preventDefault();
     const cleanPlate = searchPlate.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+    // Primero buscar en Supabase para tener los datos más recientes
+    const { data, error } = await supabase
+      .from('vehiculos')
+      .select('*')
+      .eq('plate', cleanPlate);
+
+    if (!error && data && data.length > 0) {
+      setSelectedVehicle(data[0]);
+      return;
+    }
+
+    // Si no aparece en Supabase o hay error, buscar en la lista local
     const found = vehicles.find(v => v.plate.toUpperCase() === cleanPlate);
     setSelectedVehicle(found || null);
   };
@@ -203,7 +233,7 @@ export default function App() {
     setBookingNotes('');
   };
 
-  const handleAddVehicle = (e) => {
+  const handleAddVehicle = async (e) => {
     e.preventDefault();
     if (!newPlate || !newMake || !newModel) {
       alert('Completa al menos la placa, marca y modelo.');
@@ -213,7 +243,6 @@ export default function App() {
     const cleanPlate = newPlate.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
 
     const newVeh = {
-      id: Date.now(),
       plate: cleanPlate,
       make: newMake,
       model: newModel,
@@ -226,13 +255,27 @@ export default function App() {
       status: 'Completado'
     };
 
-    setVehicles([newVeh, ...vehicles]);
+    // Guardar en Supabase
+    const { data, error } = await supabase
+      .from('vehiculos')
+      .insert([newVeh])
+      .select();
+
+    if (error) {
+      console.error('Error guardando en Supabase:', error.message);
+      // Guardar en memoria local como respaldo si la tabla aún no coincide
+      setVehicles([{ ...newVeh, id: Date.now() }, ...vehicles]);
+      alert('Se guardó en este equipo, pero hubo un detalle con Supabase: ' + error.message);
+    } else if (data && data.length > 0) {
+      setVehicles([data[0], ...vehicles]);
+      alert('Vehículo e historial guardados en la nube exitosamente.');
+    }
+
     setNewPlate('');
     setNewMake('');
     setNewModel('');
     setNewFindings('');
     setNewPhotoUrl('');
-    alert('Vehículo e historial agregados exitosamente.');
   };
 
   const handleUpdateStatus = (bookingId, newStatus) => {
@@ -425,7 +468,6 @@ export default function App() {
           </div>
         </div>
       </div>
-
 
       {/* Franja de Respaldo y Marcas Aliadas */}
       <div className="rounded-2xl bg-slate-900/80 border border-slate-800 px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-4">
