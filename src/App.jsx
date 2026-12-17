@@ -1,5 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { 
+  import { createClient } from '@supabase/supabase-js';
+const supabaseUrl = '[https://fhyyzdpolbdoqrowfpyw.supabase.co](https://fhyyzdpolbdoqrowfpyw.supabase.co)';
+const supabaseAnonKey = 'sb_publishable_-0kaGsEYyiIsr5AUm-BzNg_nmivU1u3';
+const supabase = createClient(supabaseUrl, supabaseAnonKey);.
   Wrench, MapPin, Phone, Search, Calendar, User, CheckCircle2, 
   Settings, ExternalLink, QrCode, Shield, Clock, AlertCircle, 
   ChevronRight, ArrowRight, Share2, FileText, Plus, Navigation, Lock
