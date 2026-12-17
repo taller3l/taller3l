@@ -102,7 +102,7 @@ export default function App() {
   const [newPlate, setNewPlate] = useState('');
   const [newMake, setNewMake] = useState('');
   const [newModel, setNewModel] = useState('');
-  const [newYear, setNewYear] = useState('2022');
+  const [newYear, setNewYear] = useState('');
   const [newVin, setNewVin] = useState('');
   const [newFuelLevel, setNewFuelLevel] = useState('1/2');
   const [newModality, setNewModality] = useState('Taller Fijo Especializado');
@@ -241,7 +241,7 @@ export default function App() {
       plate: cleanPlate,
       make: newMake,
       model: newModel,
-      year: newYear,
+      year: newYear || '',
       vin: newVin || '',
       fuelLevel: newFuelLevel || '',
       modality: newModality,
@@ -279,6 +279,7 @@ export default function App() {
     setNewPlate('');
     setNewMake('');
     setNewModel('');
+    setNewYear('');
     setNewVin('');
     setNewMileage('');
     setNewNextServiceMileage('');
@@ -632,7 +633,7 @@ export default function App() {
                   </span>
                 </div>
                 <p className="text-sm text-slate-400 mt-0.5">
-                  {selectedVehicle.make} {selectedVehicle.model} ({selectedVehicle.year})
+                  {selectedVehicle.make} {selectedVehicle.model} {selectedVehicle.year ? `(${selectedVehicle.year})` : ''}
                 </p>
                 {selectedVehicle.vin && (
                   <p className="text-xs text-slate-500 font-mono mt-0.5">VIN: {selectedVehicle.vin}</p>
@@ -1066,12 +1067,12 @@ export default function App() {
             <div>
               <h3 className="text-xl font-bold text-white">Registrar Nuevo Servicio / Vehículo</h3>
               <p className="text-sm text-slate-400">
-                Esto generará un registro completo en Supabase con aceite, materiales, mano de obra y total.
+                Esto generará un registro completo en Supabase con año, aceite, materiales, mano de obra y total.
               </p>
             </div>
 
             <form onSubmit={handleAddVehicle} className="space-y-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                 <div>
                   <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
                     Placa *
@@ -1111,6 +1112,19 @@ export default function App() {
                     onChange={(e) => setNewModel(e.target.value)}
                     placeholder="Ej: Wrangler Sport"
                     className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
+                    Año
+                  </label>
+                  <input
+                    type="text"
+                    value={newYear}
+                    onChange={(e) => setNewYear(e.target.value)}
+                    placeholder="Ej: 2012"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono text-sm"
                   />
                 </div>
 
