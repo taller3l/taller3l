@@ -29,6 +29,12 @@ const INITIAL_VEHICLES = [
     year: '2021',
     modality: 'Taller Fijo Especializado',
     date: '2026-10-18',
+    mileage: '85,400 km',
+    nextServiceMileage: '90,400 km',
+    nextServiceDate: '2027-04-18',
+    diagnosticPdfUrl: '',
+    clientName: 'Ejemplo Cliente',
+    clientPhone: '',
     serviceType: 'Mantenimiento preventivo completo (Filtro aceite, combustible, aire, cabina + Cambio fluido sintético)',
     findings: 'Pastillas delanteras al 30% de vida útil. Se recomienda programar cambio en 3,000 km. Llantas traseras con desgaste regular.',
     photos: [
@@ -45,6 +51,12 @@ const INITIAL_VEHICLES = [
     year: '2019',
     modality: 'Unidad Móvil',
     date: '2026-10-19',
+    mileage: '112,000 km',
+    nextServiceMileage: '117,000 km',
+    nextServiceDate: '2027-04-19',
+    diagnosticPdfUrl: '',
+    clientName: '',
+    clientPhone: '',
     serviceType: 'Diagnóstico por escáner + Cambio de pastillas delanteras + Revisión de fugas',
     findings: 'Batería en estado regular (se sugiere chequeo en 6 meses). Se corrigió pequeña fuga en manguera de retorno de refrigerante.',
     photos: [
@@ -113,11 +125,18 @@ export default function App() {
   const [address, setAddress] = useState('');
   const [bookingNotes, setBookingNotes] = useState('');
 
+  // Campos de nuevo vehículo / servicio
   const [newPlate, setNewPlate] = useState('');
   const [newMake, setNewMake] = useState('');
   const [newModel, setNewModel] = useState('');
   const [newYear, setNewYear] = useState('2022');
   const [newModality, setNewModality] = useState('Taller Fijo Especializado');
+  const [newMileage, setNewMileage] = useState('');
+  const [newNextServiceMileage, setNewNextServiceMileage] = useState('');
+  const [newNextServiceDate, setNewNextServiceDate] = useState('');
+  const [newDiagnosticPdfUrl, setNewDiagnosticPdfUrl] = useState('');
+  const [newClientName, setNewClientName] = useState('');
+  const [newClientPhone, setNewClientPhone] = useState('');
   const [newServiceType, setNewServiceType] = useState('Mantenimiento preventivo completo');
   const [newFindings, setNewFindings] = useState('');
   const [newPhotoUrl, setNewPhotoUrl] = useState('');
@@ -175,7 +194,6 @@ export default function App() {
     e.preventDefault();
     const cleanPlate = searchPlate.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
 
-    // Primero buscar en Supabase para tener los datos más recientes
     const { data, error } = await supabase
       .from('vehiculos')
       .select('*')
@@ -186,7 +204,6 @@ export default function App() {
       return;
     }
 
-    // Si no aparece en Supabase o hay error, buscar en la lista local
     const found = vehicles.find(v => v.plate.toUpperCase() === cleanPlate);
     setSelectedVehicle(found || null);
   };
@@ -249,13 +266,18 @@ export default function App() {
       year: newYear,
       modality: newModality,
       date: new Date().toISOString().split('T')[0],
+      mileage: newMileage || '',
+      nextServiceMileage: newNextServiceMileage || '',
+      nextServiceDate: newNextServiceDate || '',
+      diagnosticPdfUrl: newDiagnosticPdfUrl || '',
+      clientName: newClientName || '',
+      clientPhone: newClientPhone || '',
       serviceType: newServiceType,
       findings: newFindings || 'Sin hallazgos adicionales registrados.',
       photos: newPhotoUrl ? [newPhotoUrl] : [],
       status: 'Completado'
     };
 
-    // Guardar en Supabase
     const { data, error } = await supabase
       .from('vehiculos')
       .insert([newVeh])
@@ -263,7 +285,6 @@ export default function App() {
 
     if (error) {
       console.error('Error guardando en Supabase:', error.message);
-      // Guardar en memoria local como respaldo si la tabla aún no coincide
       setVehicles([{ ...newVeh, id: Date.now() }, ...vehicles]);
       alert('Se guardó en este equipo, pero hubo un detalle con Supabase: ' + error.message);
     } else if (data && data.length > 0) {
@@ -274,6 +295,12 @@ export default function App() {
     setNewPlate('');
     setNewMake('');
     setNewModel('');
+    setNewMileage('');
+    setNewNextServiceMileage('');
+    setNewNextServiceDate('');
+    setNewDiagnosticPdfUrl('');
+    setNewClientName('');
+    setNewClientPhone('');
     setNewFindings('');
     setNewPhotoUrl('');
   };
@@ -472,9 +499,9 @@ export default function App() {
       {/* Franja de Respaldo y Marcas Aliadas */}
       <div className="rounded-2xl bg-slate-900/80 border border-slate-800 px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-4">
         <span className="text-xs font-semibold uppercase tracking-widest text-slate-400">
-          Respaldo y productos de calidad:
+          Respaldo y marcas aliadas:
         </span>
-        <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-8">
+        <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
           <div className="px-4 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-extrabold tracking-wide text-red-400">
             PETRO-CANADA
           </div>
@@ -483,6 +510,57 @@ export default function App() {
           </div>
           <div className="px-4 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-extrabold tracking-wide text-white">
             WÜRTH
+          </div>
+          <div className="px-4 py-2 rounded-xl bg-slate-950 border border-red-500/30 text-sm font-extrabold tracking-wide text-red-500">
+            LOTOS <span className="text-xs font-bold text-slate-200">FILTERS</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Boletín e Información Técnica: FILTRADO */}
+      <div className="rounded-3xl bg-slate-900/90 border border-slate-800 p-6 sm:p-8 space-y-6 shadow-xl">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-xl bg-orange-500/10 border border-orange-500/30 flex items-center justify-center text-orange-400">
+              <FileText className="w-6 h-6" />
+            </div>
+            <div>
+              <h2 className="text-xl font-bold text-white tracking-tight">
+                FILTRADO <span className="text-orange-400 font-normal text-sm">| Noticias de filtración para motores</span>
+              </h2>
+              <p className="text-xs text-slate-400">
+                Boletín de Filtración para Motores de Combustión Interna • Edición octubre–diciembre 2026
+              </p>
+            </div>
+          </div>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-500/10 border border-orange-500/20 text-orange-300 text-xs font-semibold self-start sm:self-auto">
+            Información Técnica
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400">Costa Rica y Región</span>
+            <h3 className="text-sm font-bold text-white">Más autos chinos en el parque vehicular</h3>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              En octubre de 2026, China representó el 34% de las importaciones de vehículos en Costa Rica, impulsando la demanda de nuevas referencias de filtros. Además, Inchcape inauguró su Hub Centre regional en Panamá Pacífico.
+            </p>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-red-400">Diésel y Emisiones</span>
+            <h3 className="text-sm font-bold text-white">Atención a los filtros DPF en Toyota</h3>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              Motores diésel 1GD-FTV (2.8 L) y 2GD-FTV (2.4 L) de Hilux, Fortuner y Prado (2015–2020) mantienen alta demanda de limpieza y mantenimiento de DPF tras el acuerdo por fallas en Australia.
+            </p>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Lanzamientos y Red</span>
+            <h3 className="text-sm font-bold text-white">Inversiones y nuevos filtros en las Américas</h3>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              Hengst abrió planta en Monterrey (México) y MANN+HUMMEL invertirá cerca de €4 millones en su hub de Cartagena (Colombia) para abastecer Centroamérica y el Caribe.
+            </p>
           </div>
         </div>
       </div>
@@ -494,7 +572,7 @@ export default function App() {
           </div>
           <h3 className="text-xl font-bold text-white mb-2">Expediente Digital Transparente</h3>
           <p className="text-slate-400 text-sm leading-relaxed">
-            Sin papeles perdidos. Cada servicio queda registrado con su histórico, facturación y recomendaciones técnicas para evitar sorpresas.
+            Sin papeles perdidos. Cada servicio queda registrado con su histórico, kilometraje y recomendaciones técnicas para evitar sorpresas.
           </p>
         </div>
 
@@ -574,6 +652,29 @@ export default function App() {
               </div>
             </div>
 
+            {(selectedVehicle.mileage || selectedVehicle.nextServiceMileage || selectedVehicle.nextServiceDate) && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {selectedVehicle.mileage && (
+                  <div className="p-3 rounded-xl bg-slate-900 border border-slate-800">
+                    <span className="block text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Kilometraje actual</span>
+                    <span className="text-base font-bold text-white font-mono">{selectedVehicle.mileage}</span>
+                  </div>
+                )}
+                {selectedVehicle.nextServiceMileage && (
+                  <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20">
+                    <span className="block text-[11px] uppercase tracking-wider text-amber-400 font-semibold">Próximo cambio (km)</span>
+                    <span className="text-base font-bold text-amber-300 font-mono">{selectedVehicle.nextServiceMileage}</span>
+                  </div>
+                )}
+                {selectedVehicle.nextServiceDate && (
+                  <div className="p-3 rounded-xl bg-slate-900 border border-slate-800">
+                    <span className="block text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Próxima revisión</span>
+                    <span className="text-base font-bold text-white font-mono">{selectedVehicle.nextServiceDate}</span>
+                  </div>
+                )}
+              </div>
+            )}
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
@@ -589,6 +690,21 @@ export default function App() {
                 <p className="text-sm text-amber-100/90 leading-relaxed bg-amber-500/5 p-4 rounded-xl border border-amber-500/10">
                   {selectedVehicle.findings}
                 </p>
+
+                {selectedVehicle.diagnosticPdfUrl && (
+                  <div className="pt-2">
+                    <a
+                      href={selectedVehicle.diagnosticPdfUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-amber-500/30 text-amber-400 text-sm font-semibold transition-colors"
+                    >
+                      <FileText className="w-4 h-4" />
+                      <span>Ver reporte de diagnóstico (PDF)</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                )}
               </div>
 
               {selectedVehicle.photos && selectedVehicle.photos.length > 0 && (
@@ -909,7 +1025,7 @@ export default function App() {
             <div>
               <h3 className="text-xl font-bold text-white">Registrar Nuevo Servicio / Vehículo</h3>
               <p className="text-sm text-slate-400">
-                Esto generará un registro con fotos y hallazgos. Al usar la placa, el cliente podrá consultarlo.
+                Esto generará un registro en Supabase con kilometraje, próximo cambio, fotos y reporte.
               </p>
             </div>
 
@@ -972,6 +1088,74 @@ export default function App() {
                 </div>
               </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
+                    Kilometraje actual
+                  </label>
+                  <input
+                    type="text"
+                    value={newMileage}
+                    onChange={(e) => setNewMileage(e.target.value)}
+                    placeholder="Ej: 85,400 km"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-amber-400 mb-2 font-semibold">
+                    Próximo cambio (km)
+                  </label>
+                  <input
+                    type="text"
+                    value={newNextServiceMileage}
+                    onChange={(e) => setNewNextServiceMileage(e.target.value)}
+                    placeholder="Ej: 90,400 km"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
+                    Próxima revisión (fecha)
+                  </label>
+                  <input
+                    type="date"
+                    value={newNextServiceDate}
+                    onChange={(e) => setNewNextServiceDate(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
+                    Nombre del cliente (opcional)
+                  </label>
+                  <input
+                    type="text"
+                    value={newClientName}
+                    onChange={(e) => setNewClientName(e.target.value)}
+                    placeholder="Ej: Glenn Rodríguez"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
+                    Teléfono del cliente (opcional)
+                  </label>
+                  <input
+                    type="tel"
+                    value={newClientPhone}
+                    onChange={(e) => setNewClientPhone(e.target.value)}
+                    placeholder="Ej: 88889999"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm"
+                  />
+                </div>
+              </div>
+
               <div>
                 <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
                   Servicio Realizado
@@ -999,20 +1183,32 @@ export default function App() {
                   />
                 </div>
 
-                <div>
-                  <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
-                    URL de Foto (Evidencia)
-                  </label>
-                  <input
-                    type="url"
-                    value={newPhotoUrl}
-                    onChange={(e) => setNewPhotoUrl(e.target.value)}
-                    placeholder="https://ejemplo.com/foto.jpg"
-                    className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm mb-2"
-                  />
-                  <p className="text-[11px] text-slate-500">
-                    Opcional. Puedes pegar enlaces de imágenes directas para que el cliente las vea.
-                  </p>
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
+                      URL de Foto (Evidencia)
+                    </label>
+                    <input
+                      type="url"
+                      value={newPhotoUrl}
+                      onChange={(e) => setNewPhotoUrl(e.target.value)}
+                      placeholder="https://ejemplo.com/foto.jpg"
+                      className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
+                      URL de PDF de diagnóstico (opcional)
+                    </label>
+                    <input
+                      type="url"
+                      value={newDiagnosticPdfUrl}
+                      onChange={(e) => setNewDiagnosticPdfUrl(e.target.value)}
+                      placeholder="https://drive.google.com/..."
+                      className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm"
+                    />
+                  </div>
                 </div>
               </div>
 
