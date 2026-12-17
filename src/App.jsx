@@ -27,11 +27,17 @@ const INITIAL_VEHICLES = [
     make: 'Toyota',
     model: 'Hilux 2.8 4x4',
     year: '2021',
+    vin: '',
+    fuelLevel: '1/2',
     modality: 'Taller Fijo Especializado',
     date: '2026-10-18',
     mileage: '85,400 km',
     nextServiceMileage: '90,400 km',
     nextServiceDate: '2027-04-18',
+    oilDetails: '7 cuartos aceite sintético Petro-Canada 5W-30',
+    materialsList: 'Filtro de aceite, filtro de combustible, filtro de aire, filtro de cabina',
+    laborCost: '₡35,000',
+    totalCost: '₡125,000',
     diagnosticPdfUrl: '',
     clientName: 'Ejemplo Cliente',
     clientPhone: '',
@@ -40,27 +46,6 @@ const INITIAL_VEHICLES = [
     photos: [
       'https://images.unsplash.com/photo-1587413267604-3e9129442b5f?auto=format&fit=crop&q=80&w=600',
       'https://images.unsplash.com/photo-1486006937550-c146045f6903?auto=format&fit=crop&q=80&w=600'
-    ],
-    status: 'Completado'
-  },
-  {
-    id: 2,
-    plate: '542617',
-    make: 'Nissan',
-    model: 'Frontier Navara',
-    year: '2019',
-    modality: 'Unidad Móvil',
-    date: '2026-10-19',
-    mileage: '112,000 km',
-    nextServiceMileage: '117,000 km',
-    nextServiceDate: '2027-04-19',
-    diagnosticPdfUrl: '',
-    clientName: '',
-    clientPhone: '',
-    serviceType: 'Diagnóstico por escáner + Cambio de pastillas delanteras + Revisión de fugas',
-    findings: 'Batería en estado regular (se sugiere chequeo en 6 meses). Se corrigió pequeña fuga en manguera de retorno de refrigerante.',
-    photos: [
-      'https://images.unsplash.com/photo-1619767886558-efdc259cde1a?auto=format&fit=crop&q=80&w=600'
     ],
     status: 'Completado'
   }
@@ -77,18 +62,6 @@ const INITIAL_BOOKINGS = [
     time: '08:00',
     notes: 'Cambio de aceite y revisión de frenos.',
     status: 'Confirmada'
-  },
-  {
-    id: 2,
-    clientName: 'Ana Viales',
-    phone: '50687654321',
-    modality: 'Unidad Móvil',
-    vehicle: 'Mitsubishi L200 2020',
-    date: '2026-10-25',
-    time: '13:00',
-    address: 'Barrio El Carmen, Puriscal',
-    notes: 'Escaneo general.',
-    status: 'Pendiente'
   }
 ];
 
@@ -130,10 +103,16 @@ export default function App() {
   const [newMake, setNewMake] = useState('');
   const [newModel, setNewModel] = useState('');
   const [newYear, setNewYear] = useState('2022');
+  const [newVin, setNewVin] = useState('');
+  const [newFuelLevel, setNewFuelLevel] = useState('1/2');
   const [newModality, setNewModality] = useState('Taller Fijo Especializado');
   const [newMileage, setNewMileage] = useState('');
   const [newNextServiceMileage, setNewNextServiceMileage] = useState('');
   const [newNextServiceDate, setNewNextServiceDate] = useState('');
+  const [newOilDetails, setNewOilDetails] = useState('');
+  const [newMaterialsList, setNewMaterialsList] = useState('');
+  const [newLaborCost, setNewLaborCost] = useState('');
+  const [newTotalCost, setNewTotalCost] = useState('');
   const [newDiagnosticPdfUrl, setNewDiagnosticPdfUrl] = useState('');
   const [newClientName, setNewClientName] = useState('');
   const [newClientPhone, setNewClientPhone] = useState('');
@@ -141,7 +120,6 @@ export default function App() {
   const [newFindings, setNewFindings] = useState('');
   const [newPhotoUrl, setNewPhotoUrl] = useState('');
 
-  // Cargar vehículos desde Supabase al abrir la app
   useEffect(() => {
     const cargarDesdeSupabase = async () => {
       const { data, error } = await supabase
@@ -264,11 +242,17 @@ export default function App() {
       make: newMake,
       model: newModel,
       year: newYear,
+      vin: newVin || '',
+      fuelLevel: newFuelLevel || '',
       modality: newModality,
       date: new Date().toISOString().split('T')[0],
       mileage: newMileage || '',
       nextServiceMileage: newNextServiceMileage || '',
       nextServiceDate: newNextServiceDate || '',
+      oilDetails: newOilDetails || '',
+      materialsList: newMaterialsList || '',
+      laborCost: newLaborCost || '',
+      totalCost: newTotalCost || '',
       diagnosticPdfUrl: newDiagnosticPdfUrl || '',
       clientName: newClientName || '',
       clientPhone: newClientPhone || '',
@@ -295,9 +279,14 @@ export default function App() {
     setNewPlate('');
     setNewMake('');
     setNewModel('');
+    setNewVin('');
     setNewMileage('');
     setNewNextServiceMileage('');
     setNewNextServiceDate('');
+    setNewOilDetails('');
+    setNewMaterialsList('');
+    setNewLaborCost('');
+    setNewTotalCost('');
     setNewDiagnosticPdfUrl('');
     setNewClientName('');
     setNewClientPhone('');
@@ -616,7 +605,7 @@ export default function App() {
               type="text"
               value={searchPlate}
               onChange={(e) => setSearchPlate(e.target.value.toUpperCase())}
-              placeholder="Ej: 852147"
+              placeholder="Ej: BZB703"
               className="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 transition-colors font-mono uppercase tracking-wider"
               maxLength={8}
             />
@@ -645,10 +634,20 @@ export default function App() {
                 <p className="text-sm text-slate-400 mt-0.5">
                   {selectedVehicle.make} {selectedVehicle.model} ({selectedVehicle.year})
                 </p>
+                {selectedVehicle.vin && (
+                  <p className="text-xs text-slate-500 font-mono mt-0.5">VIN: {selectedVehicle.vin}</p>
+                )}
               </div>
 
-              <div className="text-sm text-slate-400 font-mono bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800 self-start sm:self-auto">
-                Fecha: {selectedVehicle.date}
+              <div className="text-right space-y-1">
+                <div className="text-sm text-slate-400 font-mono bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800 inline-block">
+                  Fecha: {selectedVehicle.date}
+                </div>
+                {selectedVehicle.fuelLevel && (
+                  <div className="text-xs text-slate-400">
+                    Combustible al ingreso: <strong className="text-white">{selectedVehicle.fuelLevel}</strong>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -670,6 +669,48 @@ export default function App() {
                   <div className="p-3 rounded-xl bg-slate-900 border border-slate-800">
                     <span className="block text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Próxima revisión</span>
                     <span className="text-base font-bold text-white font-mono">{selectedVehicle.nextServiceDate}</span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Desglose de Aceite, Materiales y Costos */}
+            {(selectedVehicle.oilDetails || selectedVehicle.materialsList || selectedVehicle.laborCost || selectedVehicle.totalCost) && (
+              <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-amber-400">
+                  Detalle de Mantenimiento y Costos
+                </h4>
+
+                {selectedVehicle.oilDetails && (
+                  <div className="text-sm text-slate-200">
+                    <span className="text-slate-400 font-semibold">Aceite / Fluidos: </span>
+                    {selectedVehicle.oilDetails}
+                  </div>
+                )}
+
+                {selectedVehicle.materialsList && (
+                  <div className="text-sm text-slate-200 space-y-1">
+                    <span className="text-slate-400 font-semibold block">Materiales y trabajos detallados:</span>
+                    <p className="whitespace-pre-line bg-slate-950/70 p-3 rounded-lg border border-slate-800/80 text-xs leading-relaxed font-mono">
+                      {selectedVehicle.materialsList}
+                    </p>
+                  </div>
+                )}
+
+                {(selectedVehicle.laborCost || selectedVehicle.totalCost) && (
+                  <div className="flex flex-wrap gap-4 pt-2 border-t border-slate-800 text-sm">
+                    {selectedVehicle.laborCost && (
+                      <div>
+                        <span className="text-slate-400">Mano de obra: </span>
+                        <strong className="text-white font-mono">{selectedVehicle.laborCost}</strong>
+                      </div>
+                    )}
+                    {selectedVehicle.totalCost && (
+                      <div className="ml-auto">
+                        <span className="text-slate-400">Total a pagar: </span>
+                        <strong className="text-emerald-400 font-mono text-base">{selectedVehicle.totalCost}</strong>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -1025,7 +1066,7 @@ export default function App() {
             <div>
               <h3 className="text-xl font-bold text-white">Registrar Nuevo Servicio / Vehículo</h3>
               <p className="text-sm text-slate-400">
-                Esto generará un registro en Supabase con kilometraje, próximo cambio, fotos y reporte.
+                Esto generará un registro completo en Supabase con aceite, materiales, mano de obra y total.
               </p>
             </div>
 
@@ -1040,7 +1081,7 @@ export default function App() {
                     required
                     value={newPlate}
                     onChange={(e) => setNewPlate(e.target.value.toUpperCase())}
-                    placeholder="Ej: 852147"
+                    placeholder="Ej: BZB703"
                     className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono uppercase text-sm"
                   />
                 </div>
@@ -1054,7 +1095,7 @@ export default function App() {
                     required
                     value={newMake}
                     onChange={(e) => setNewMake(e.target.value)}
-                    placeholder="Ej: Toyota"
+                    placeholder="Ej: Jeep"
                     className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm"
                   />
                 </div>
@@ -1068,7 +1109,7 @@ export default function App() {
                     required
                     value={newModel}
                     onChange={(e) => setNewModel(e.target.value)}
-                    placeholder="Ej: Hilux"
+                    placeholder="Ej: Wrangler Sport"
                     className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm"
                   />
                 </div>
@@ -1088,6 +1129,39 @@ export default function App() {
                 </div>
               </div>
 
+              {/* VIN y Nivel de combustible */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
+                    VIN / Chasis (opcional)
+                  </label>
+                  <input
+                    type="text"
+                    value={newVin}
+                    onChange={(e) => setNewVin(e.target.value.toUpperCase())}
+                    placeholder="Ej: 1C4HJWDG1CL182062"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono uppercase text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
+                    Nivel de combustible al ingreso
+                  </label>
+                  <select
+                    value={newFuelLevel}
+                    onChange={(e) => setNewFuelLevel(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm"
+                  >
+                    <option value="E (Vacío)">E (Vacío)</option>
+                    <option value="1/4">1/4</option>
+                    <option value="1/2">1/2</option>
+                    <option value="3/4">3/4</option>
+                    <option value="F (Lleno)">F (Lleno)</option>
+                  </select>
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
@@ -1097,7 +1171,7 @@ export default function App() {
                     type="text"
                     value={newMileage}
                     onChange={(e) => setNewMileage(e.target.value)}
-                    placeholder="Ej: 85,400 km"
+                    placeholder="Ej: 114,336"
                     className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono text-sm"
                   />
                 </div>
@@ -1110,7 +1184,7 @@ export default function App() {
                     type="text"
                     value={newNextServiceMileage}
                     onChange={(e) => setNewNextServiceMileage(e.target.value)}
-                    placeholder="Ej: 90,400 km"
+                    placeholder="Ej: 119,336"
                     className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono text-sm"
                   />
                 </div>
@@ -1128,6 +1202,67 @@ export default function App() {
                 </div>
               </div>
 
+              {/* Aceite, Materiales y Costos */}
+              <div className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-4">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-amber-400">
+                  Desglose de Aceite, Materiales y Costos
+                </h4>
+
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
+                    Aceite / Fluidos (cantidad, marca y viscosidad)
+                  </label>
+                  <input
+                    type="text"
+                    value={newOilDetails}
+                    onChange={(e) => setNewOilDetails(e.target.value)}
+                    placeholder="Ej: 6 cuartos de aceite Petro-Canada 5W-30"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
+                    Materiales / Repuestos y trabajos (uno por línea con su precio)
+                  </label>
+                  <textarea
+                    rows="4"
+                    value={newMaterialsList}
+                    onChange={(e) => setNewMaterialsList(e.target.value)}
+                    placeholder={'Ej:\n6 cuartos aceite Petro-Canada 5W-30 - ₡65,340\n1 escaneo y diagnóstico - ₡35,000\n1 FPR limpieza de motor - ₡12,500\n1 filtro IFP 990 - ₡12,500'}
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono text-xs"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
+                      Mano de obra (₡)
+                    </label>
+                    <input
+                      type="text"
+                      value={newLaborCost}
+                      onChange={(e) => setNewLaborCost(e.target.value)}
+                      placeholder="Ej: ₡35,000"
+                      className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs uppercase tracking-wider text-emerald-400 mb-2 font-semibold">
+                      Total a pagar (₡)
+                    </label>
+                    <input
+                      type="text"
+                      value={newTotalCost}
+                      onChange={(e) => setNewTotalCost(e.target.value)}
+                      placeholder="Ej: ₡125,340"
+                      className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-emerald-400 font-bold font-mono text-sm"
+                    />
+                  </div>
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
@@ -1137,7 +1272,7 @@ export default function App() {
                     type="text"
                     value={newClientName}
                     onChange={(e) => setNewClientName(e.target.value)}
-                    placeholder="Ej: Glenn Rodríguez"
+                    placeholder="Ej: Guillermo Jiménez"
                     className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm"
                   />
                 </div>
@@ -1158,13 +1293,13 @@ export default function App() {
 
               <div>
                 <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
-                  Servicio Realizado
+                  Servicio Realizado (Resumen)
                 </label>
                 <input
                   type="text"
                   value={newServiceType}
                   onChange={(e) => setNewServiceType(e.target.value)}
-                  placeholder="Ej: Mantenimiento preventivo completo"
+                  placeholder="Ej: Mantenimiento preventivo completo, escaneo, cambio de aceite"
                   className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm"
                 />
               </div>
@@ -1172,13 +1307,13 @@ export default function App() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
-                    Hallazgos / Próximas Recomendaciones
+                    Hallazgos / Códigos DTC / Recomendaciones
                   </label>
                   <textarea
                     rows="3"
                     value={newFindings}
                     onChange={(e) => setNewFindings(e.target.value)}
-                    placeholder="Ej: Pastillas delanteras al 30% de vida útil..."
+                    placeholder="Ej: P06DD presión de aceite, P0420/P0430 catalizadores..."
                     className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm"
                   />
                 </div>
