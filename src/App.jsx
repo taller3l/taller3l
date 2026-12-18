@@ -1293,3 +1293,547 @@ export default function App() {
             <div>
               <label className="block text-xs uppercase tracking-wider text-slate-400 mb-1 font-semibold">
                 Contraseña
+              </label>
+              <input
+                type="password"
+                required
+                placeholder="••••••••"
+                value={passwordInput}
+                onChange={(e) => setPasswordInput(e.target.value)}
+                className="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 text-sm"
+              />
+            </div>
+
+            {errorMsg && <p className="text-red-400 text-sm text-center">{errorMsg}</p>}
+            <button
+              type="submit"
+              disabled={authLoading}
+              className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-bold transition-colors"
+            >
+              {authLoading ? 'Verificando...' : 'Entrar al Panel'}
+            </button>
+          </form>
+        </div>
+      ) : (
+        <div className="space-y-12">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-800 pb-6 print:hidden">
+            <div>
+              <h2 className="text-3xl font-bold text-white">Panel de Control Taller 3L</h2>
+              <p className="text-slate-400">Administra citas, vehículos y reportes técnicos</p>
+            </div>
+            
+            <button
+              onClick={() => {
+                const newPhone = prompt('Nuevo teléfono WhatsApp:', settings.whatsappNumber);
+                if (newPhone) setSettings({ ...settings, whatsappNumber: newPhone });
+              }}
+              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold flex items-center gap-2"
+            >
+              <Settings className="w-4 h-4" />
+              <span>Configuración</span>
+            </button>
+          </div>
+
+          <div className="space-y-6 print:hidden">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <h3 className="text-xl font-bold text-white flex items-center gap-2">
+                <Calendar className="w-5 h-5 text-amber-500" />
+                <span>Agenda y Solicitudes de Citas ({bookings.length})</span>
+              </h3>
+              <span className="text-xs text-slate-400">
+                Cupo máximo: <strong className="text-amber-400">{MAX_CITAS_DIARIAS} citas/día</strong> · Calendario: {GOOGLE_CALENDAR_EMAIL}
+              </span>
+            </div>
+
+            {bookings.length === 0 ? (
+              <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 text-center text-sm text-slate-400">
+                Aún no hay citas agendadas en la nube.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {bookings.map(book => (
+                  <div key={book.id} className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4 shadow-lg">
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <span className="text-xs font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+                          {book.modality}
+                        </span>
+                        <h4 className="text-lg font-bold text-white mt-1">{book.clientName}</h4>
+                        <p className="text-xs text-slate-400 font-mono flex items-center gap-1 mt-0.5">
+                          <Phone className="w-3 h-3 text-emerald-500" />
+                          {book.phone}
+                        </p>
+                      </div>
+
+                      <a
+                        href={`https://wa.me/${book.phone}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-2 rounded-lg bg-emerald-600/10 text-emerald-400 hover:bg-emerald-600 hover:text-white transition-colors"
+                        title="Contactar al cliente"
+                      >
+                        <Phone className="w-4 h-4" />
+                      </a>
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-slate-950 border border-slate-900 text-xs space-y-1 text-slate-300">
+                      <p><strong className="text-slate-500">Vehículo:</strong> {book.vehicle}</p>
+                      <p><strong className="text-slate-500">Fecha:</strong> {book.date} {book.time ? `a las ${book.time}` : ''}</p>
+                      {book.address && <p><strong className="text-slate-500">Dir:</strong> {book.address}</p>}
+                      {book.notes && <p className="border-t border-slate-900 pt-1 mt-1 text-slate-400">{book.notes}</p>}
+                    </div>
+
+                    <a
+                      href={crearEnlaceGoogleCalendar(book)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full py-2 rounded-xl bg-blue-600/10 hover:bg-blue-600 text-blue-400 hover:text-white border border-blue-500/30 text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
+                    >
+                      <Calendar className="w-3.5 h-3.5" />
+                      <span>Agregar a Google Calendar</span>
+                    </a>
+
+                    <div className="flex gap-2 pt-1">
+                      <button
+                        onClick={() => handleUpdateStatus(book.id, 'Confirmada')}
+                        className={`flex-1 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                          book.status === 'Confirmada'
+                            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                            : 'bg-slate-800 text-slate-400 border-slate-700 hover:border-slate-600'
+                        }`}
+                      >
+                        Confirmada
+                      </button>
+                      <button
+                        onClick={() => handleUpdateStatus(book.id, 'Completada')}
+                        className={`flex-1 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                          book.status === 'Completada'
+                            ? 'bg-amber-500/10 text-amber-500 border-amber-500/30'
+                            : 'bg-slate-800 text-slate-400 border-slate-700 hover:border-slate-600'
+                        }`}
+                      >
+                        Completada
+                      </button>
+                      <button
+                        onClick={() => handleUpdateStatus(book.id, 'Cancelada')}
+                        className={`flex-1 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                          book.status === 'Cancelada'
+                            ? 'bg-red-500/10 text-red-400 border-red-500/30'
+                            : 'bg-slate-800 text-slate-400 border-slate-700 hover:border-slate-600'
+                        }`}
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div id="vehicle-form-section" className="p-6 sm:p-8 rounded-3xl bg-slate-900 border border-slate-800 space-y-6 shadow-xl print:hidden">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h3 className="text-xl font-bold text-white">
+                  {editingId ? `Editando registro: ${newPlate}` : 'Registrar Nuevo Servicio / Vehículo'}
+                </h3>
+                <p className="text-sm text-slate-400">
+                  {editingId
+                    ? 'Modifica los datos que necesites y dale a Guardar Cambios.'
+                    : 'Los costos solo se ven aquí en tu Panel Admin. El cliente únicamente ve los datos técnicos.'}
+                </p>
+              </div>
+              {editingId && (
+                <button
+                  type="button"
+                  onClick={resetVehicleForm}
+                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold self-start sm:self-auto"
+                >
+                  Cancelar edición
+                </button>
+              )}
+            </div>
+
+            <form onSubmit={handleAddOrUpdateVehicle} className="space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
+                    Placa *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newPlate}
+                    onChange={(e) => setNewPlate(e.target.value.toUpperCase())}
+                    placeholder="Ej: BZB703"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono uppercase text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
+                    Marca *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newMake}
+                    onChange={(e) => setNewMake(e.target.value)}
+                    placeholder="Ej: Jeep"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
+                    Modelo *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newModel}
+                    onChange={(e) => setNewModel(e.target.value)}
+                    placeholder="Ej: Wrangler Sport"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
+                    Año
+                  </label>
+                  <input
+                    type="text"
+                    value={newYear}
+                    onChange={(e) => setNewYear(e.target.value)}
+                    placeholder="Ej: 2012"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
+                    Modalidad
+                  </label>
+                  <select
+                    value={newModality}
+                    onChange={(e) => setNewModality(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm"
+                  >
+                    <option value="Taller Fijo Especializado">Taller Fijo Especializado</option>
+                    <option value="Unidad Móvil">Unidad Móvil</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
+                    VIN / Chasis (opcional)
+                  </label>
+                  <input
+                    type="text"
+                    value={newVin}
+                    onChange={(e) => setNewVin(e.target.value.toUpperCase())}
+                    placeholder="Ej: 1C4HJWDG1CL182062"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono uppercase text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
+                    Nivel de combustible al ingreso
+                  </label>
+                  <select
+                    value={newFuelLevel}
+                    onChange={(e) => setNewFuelLevel(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm"
+                  >
+                    <option value="E (Vacío)">E (Vacío)</option>
+                    <option value="1/4">1/4</option>
+                    <option value="1/2">1/2</option>
+                    <option value="3/4">3/4</option>
+                    <option value="F (Lleno)">F (Lleno)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
+                    Kilometraje actual
+                  </label>
+                  <input
+                    type="text"
+                    value={newMileage}
+                    onChange={(e) => setNewMileage(e.target.value)}
+                    placeholder="Ej: 114,336"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-amber-400 mb-2 font-semibold">
+                    Próximo cambio (km)
+                  </label>
+                  <input
+                    type="text"
+                    value={newNextServiceMileage}
+                    onChange={(e) => setNewNextServiceMileage(e.target.value)}
+                    placeholder="Ej: 119,336"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
+                    Próxima revisión (fecha)
+                  </label>
+                  <input
+                    type="date"
+                    value={newNextServiceDate}
+                    onChange={(e) => setNewNextServiceDate(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-4">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-amber-400">
+                  Aceite, Materiales (Visibles al cliente) y Costos (Privados Admin)
+                </h4>
+
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
+                    Aceite / Fluidos (cantidad, marca y viscosidad)
+                  </label>
+                  <input
+                    type="text"
+                    value={newOilDetails}
+                    onChange={(e) => setNewOilDetails(e.target.value)}
+                    placeholder="Ej: 6 cuartos de aceite Petro-Canada 5W-30"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
+                    Materiales / Repuestos (SIN poner precios aquí si el cliente lo va a ver)
+                  </label>
+                  <textarea
+                    rows="3"
+                    value={newMaterialsList}
+                    onChange={(e) => setNewMaterialsList(e.target.value)}
+                    placeholder={'Ej:\n6 cuartos aceite Petro-Canada 5W-30\n1 FPR limpieza de motor\n1 filtro IFP 990'}
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono text-xs"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-800">
+                  <div>
+                    <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
+                      Mano de obra (Solo Admin)
+                    </label>
+                    <input
+                      type="text"
+                      value={newLaborCost}
+                      onChange={(e) => setNewLaborCost(e.target.value)}
+                      placeholder="Uso interno"
+                      className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs uppercase tracking-wider text-emerald-400 mb-2 font-semibold">
+                      Total cobrado (Solo Admin)
+                    </label>
+                    <input
+                      type="text"
+                      value={newTotalCost}
+                      onChange={(e) => setNewTotalCost(e.target.value)}
+                      placeholder="Uso interno"
+                      className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-emerald-400 font-bold font-mono text-sm"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
+                    Nombre del cliente (Solo Admin)
+                  </label>
+                  <input
+                    type="text"
+                    value={newClientName}
+                    onChange={(e) => setNewClientName(e.target.value)}
+                    placeholder="Ej: Guillermo Jiménez"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
+                    Teléfono del cliente (Solo Admin)
+                  </label>
+                  <input
+                    type="tel"
+                    value={newClientPhone}
+                    onChange={(e) => setNewClientPhone(e.target.value)}
+                    placeholder="Ej: 88889999"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
+                  Servicio Realizado (Resumen)
+                </label>
+                <input
+                  type="text"
+                  value={newServiceType}
+                  onChange={(e) => setNewServiceType(e.target.value)}
+                  placeholder="Ej: Mantenimiento preventivo completo, escaneo, cambio de aceite"
+                  className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
+                    Hallazgos / Códigos DTC / Recomendaciones
+                  </label>
+                  <textarea
+                    rows="3"
+                    value={newFindings}
+                    onChange={(e) => setNewFindings(e.target.value)}
+                    placeholder="Ej: P06DD presión de aceite, P0420/P0430 catalizadores..."
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm"
+                  />
+                </div>
+
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
+                      URL de Foto (Evidencia)
+                    </label>
+                    <input
+                      type="url"
+                      value={newPhotoUrl}
+                      onChange={(e) => setNewPhotoUrl(e.target.value)}
+                      placeholder="https://ejemplo.com/foto.jpg"
+                      className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
+                      URL de PDF de diagnóstico (opcional)
+                    </label>
+                    <input
+                      type="url"
+                      value={newDiagnosticPdfUrl}
+                      onChange={(e) => setNewDiagnosticPdfUrl(e.target.value)}
+                      placeholder="https://drive.google.com/..."
+                      className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className={`w-full py-4 rounded-xl font-bold transition-all shadow-lg ${
+                  editingId
+                    ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-emerald-500/10'
+                    : 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-amber-500/10'
+                }`}
+              >
+                {editingId ? 'Guardar Cambios en la Nube' : 'Guardar Registro y Vincular a QR'}
+              </button>
+            </form>
+          </div>
+
+          {/* Lista de Vehículos Registrados con Botón Editar */}
+          <div className="p-6 sm:p-8 rounded-3xl bg-slate-900 border border-slate-800 space-y-6 shadow-xl print:hidden">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h3 className="text-xl font-bold text-white">Vehículos y Servicios Registrados</h3>
+                <p className="text-sm text-slate-400">
+                  {vehicles.length} {vehicles.length === 1 ? 'registro' : 'registros'} en total
+                </p>
+              </div>
+              <div className="relative w-full sm:w-64">
+                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={adminSearch}
+                  onChange={(e) => setAdminSearch(e.target.value)}
+                  placeholder="Filtrar por placa o cliente..."
+                  className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs placeholder-slate-500 focus:outline-none focus:border-amber-500"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {filteredAdminVehicles.map(veh => (
+                <div key={veh.id} className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 flex flex-col justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono font-bold text-amber-400 text-base">{veh.plate}</span>
+                      <span className="text-[11px] font-mono text-slate-500">{veh.date}</span>
+                    </div>
+                    <p className="text-sm text-white font-medium">
+                      {veh.make} {veh.model} {veh.year ? `(${veh.year})` : ''}
+                    </p>
+                    {veh.clientName && (
+                      <p className="text-xs text-slate-400">Cliente: {veh.clientName}</p>
+                    )}
+                    {veh.mileage && (
+                      <p className="text-xs text-slate-400 font-mono">KM: {veh.mileage}</p>
+                    )}
+                    {veh.totalCost && (
+                      <p className="text-xs text-emerald-400 font-mono font-semibold">Total: {veh.totalCost}</p>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleStartEdit(veh)}
+                    className="w-full py-2 rounded-xl bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-slate-200 border border-slate-700 text-xs font-bold transition-colors"
+                  >
+                    Editar registro
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Tarjeta de Código QR lista para imprimir desde el Panel Admin */}
+          <div className="pt-4">
+            <CodigoQR />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans selection:bg-amber-500 selection:text-slate-950">
+      {renderNavbar()}
+
+      <main className="min-h-[calc(100vh-64px)]">
+        {view === 'home' && renderHome()}
+        {view === 'client' && renderClient()}
+        {view === 'scanner' && renderScanner()}
+        {view === 'admin' && renderAdmin()}
+      </main>
+
+      <footer className="border-t border-slate-900 py-8 text-center text-xs text-slate-500 bg-slate-950 print:hidden">
+        <p>© {new Date().getFullYear()} {settings.workshopName}. Todos los derechos reservados.</p>
+        <p className="mt-1">Plataforma digital integrada para control técnico y agendamiento.</p>
+      </footer>
+    </div>
+  );
+}
