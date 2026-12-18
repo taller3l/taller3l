@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import { 
-  import CodigoQR from './components/CodigoQR';
   Wrench, MapPin, Phone, Search, Calendar, User, CheckCircle2, 
   Settings, ExternalLink, QrCode, Shield, Clock, AlertCircle, 
   ChevronRight, ArrowRight, Share2, FileText, Plus, Navigation, Lock
@@ -11,6 +10,68 @@ import {
 const supabaseUrl = 'https://fhyyzdpolbdoqrowfpyw.supabase.co';
 const supabaseAnonKey = 'sb_publishable_-0kaGsEYyiIsr5AUm-BzNg_nmivU1u3';
 const supabase = createClient(supabaseUrl, supabaseAnonKey);
+
+// --- COMPONENTE INTEGRADO DE CÓDIGO QR ---
+function CodigoQR() {
+  const urlApp = 'https://taller3l.vercel.app';
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=10&data=${encodeURIComponent(urlApp)}`;
+
+  const handleImprimir = () => {
+    window.print();
+  };
+
+  const handleDescargar = async () => {
+    try {
+      const response = await fetch(qrUrl);
+      const blob = await response.blob();
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'QR-Taller-3L.png';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch (error) {
+      window.open(qrUrl, '_blank');
+    }
+  };
+
+  return (
+    <div className="bg-white rounded-3xl shadow-xl p-6 max-w-sm mx-auto text-center border border-slate-200 print:shadow-none print:border-2 print:border-slate-900">
+      <h3 className="text-xl font-bold text-slate-900">Taller 3L</h3>
+      <p className="text-sm text-slate-600 mb-4">
+        Escanea para consultar el historial de tu vehículo
+      </p>
+
+      <div className="bg-white p-3 rounded-2xl inline-block border border-slate-200 mb-4">
+        <img
+          src={qrUrl}
+          alt="Código QR Taller 3L"
+          className="w-56 h-56 mx-auto"
+        />
+      </div>
+
+      <p className="text-xs font-bold text-slate-800 mb-1">taller3l.vercel.app</p>
+      <p className="text-xs text-slate-500 mb-5">Tel: 8446-9421 · Puriscal</p>
+
+      <div className="flex gap-3 justify-center print:hidden">
+        <button
+          type="button"
+          onClick={handleDescargar}
+          className="bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-bold px-4 py-2 rounded-xl transition"
+        >
+          Descargar PNG
+        </button>
+        <button
+          type="button"
+          onClick={handleImprimir}
+          className="bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold px-4 py-2 rounded-xl transition"
+        >
+          Imprimir
+        </button>
+      </div>
+    </div>
+  );
+}
 
 // --- CONFIGURACIÓN INICIAL ---
 const INITIAL_SETTINGS = {
@@ -390,7 +451,7 @@ export default function App() {
   };
 
   const renderNavbar = () => (
-    <header className="sticky top-0 z-50 backdrop-blur-md bg-slate-900/80 border-b border-slate-800">
+    <header className="sticky top-0 z-50 backdrop-blur-md bg-slate-900/80 border-b border-slate-800 print:hidden">
       <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
         <div 
           onClick={() => { setView('home'); setSelectedVehicles([]); setHasSearched(false); }} 
@@ -428,7 +489,7 @@ export default function App() {
                 ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30' 
                 : 'text-slate-300 hover:text-white hover:bg-slate-800'
             }`}
-            title="Escanear sticker"
+            title="Ver Código QR"
           >
             <QrCode className="w-5 h-5" />
           </button>
@@ -1030,26 +1091,15 @@ export default function App() {
   );
 
   const renderScanner = () => (
-    <div className="max-w-xl mx-auto py-16 px-4 text-center space-y-8">
-      <div className="w-20 h-20 rounded-3xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mx-auto text-amber-400 animate-pulse">
-        <QrCode className="w-10 h-10" />
-      </div>
-
-      <div className="space-y-2">
-        <h2 className="text-3xl font-bold text-white">Lector de Sticker QR</h2>
-        <p className="text-slate-400">
-          Si cuentas con un QR de tu vehículo, escanéalo con la cámara de tu celular. El enlace te dirigirá automáticamente al historial de tu matrícula.
+    <div className="max-w-xl mx-auto py-12 px-4 text-center space-y-8">
+      <div className="space-y-2 print:hidden">
+        <h2 className="text-3xl font-bold text-white">Código QR de Taller 3L</h2>
+        <p className="text-slate-400 text-sm">
+          Descarga esta imagen para la unidad móvil o imprímela para entregar a tus clientes.
         </p>
       </div>
 
-      <div className="p-8 rounded-3xl bg-slate-900 border border-slate-800 space-y-4">
-        <div className="w-48 h-48 mx-auto bg-white p-4 rounded-2xl flex items-center justify-center shadow-xl">
-          <QrCode className="w-full h-full text-slate-950" />
-        </div>
-        <p className="text-xs font-mono text-slate-500">
-          Soporte universal para lectura directa de URL
-        </p>
-      </div>
+      <CodigoQR />
     </div>
   );
 
@@ -1117,7 +1167,7 @@ export default function App() {
         </div>
       ) : (
         <div className="space-y-12">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-800 pb-6">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-800 pb-6 print:hidden">
             <div>
               <h2 className="text-3xl font-bold text-white">Panel de Control Taller 3L</h2>
               <p className="text-slate-400">Administra citas, vehículos y reportes técnicos</p>
@@ -1135,7 +1185,7 @@ export default function App() {
             </button>
           </div>
 
-          <div className="space-y-6">
+          <div className="space-y-6 print:hidden">
             <h3 className="text-xl font-bold text-white flex items-center gap-2">
               <Calendar className="w-5 h-5 text-amber-500" />
               <span>Agenda y Solicitudes de Citas</span>
@@ -1201,7 +1251,7 @@ export default function App() {
             </div>
           </div>
 
-          <div id="vehicle-form-section" className="p-6 sm:p-8 rounded-3xl bg-slate-900 border border-slate-800 space-y-6 shadow-xl">
+          <div id="vehicle-form-section" className="p-6 sm:p-8 rounded-3xl bg-slate-900 border border-slate-800 space-y-6 shadow-xl print:hidden">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <h3 className="text-xl font-bold text-white">
@@ -1526,7 +1576,7 @@ export default function App() {
           </div>
 
           {/* Lista de Vehículos Registrados con Botón Editar */}
-          <div className="p-6 sm:p-8 rounded-3xl bg-slate-900 border border-slate-800 space-y-6 shadow-xl">
+          <div className="p-6 sm:p-8 rounded-3xl bg-slate-900 border border-slate-800 space-y-6 shadow-xl print:hidden">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <h3 className="text-xl font-bold text-white">Vehículos y Servicios Registrados</h3>
@@ -1579,6 +1629,11 @@ export default function App() {
               ))}
             </div>
           </div>
+
+          {/* Tarjeta de Código QR lista para imprimir desde el Panel Admin */}
+          <div className="pt-4">
+            <CodigoQR />
+          </div>
         </div>
       )}
     </div>
@@ -1595,7 +1650,7 @@ export default function App() {
         {view === 'admin' && renderAdmin()}
       </main>
 
-      <footer className="border-t border-slate-900 py-8 text-center text-xs text-slate-500 bg-slate-950">
+      <footer className="border-t border-slate-900 py-8 text-center text-xs text-slate-500 bg-slate-950 print:hidden">
         <p>© {new Date().getFullYear()} {settings.workshopName}. Todos los derechos reservados.</p>
         <p className="mt-1">Plataforma digital integrada para control técnico y agendamiento.</p>
       </footer>
