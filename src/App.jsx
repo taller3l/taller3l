@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import { 
+  import CodigoQR from './components/CodigoQR';
   Wrench, MapPin, Phone, Search, Calendar, User, CheckCircle2, 
   Settings, ExternalLink, QrCode, Shield, Clock, AlertCircle, 
   ChevronRight, ArrowRight, Share2, FileText, Plus, Navigation, Lock
