@@ -216,6 +216,41 @@ export default function App() {
   const [newFindings, setNewFindings] = useState('');
   const [newPhotoUrl, setNewPhotoUrl] = useState('');
 
+  // Subida directa a Supabase Storage (bucket: expedientes)
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [uploadingPdf, setUploadingPdf] = useState(false);
+
+  const handleUploadFile = async (file, type) => {
+    if (!file) return;
+    if (type === 'photo') setUploadingPhoto(true);
+    if (type === 'pdf') setUploadingPdf(true);
+
+    try {
+      const cleanPlate = (newPlate || 'sin-placa').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const ext = file.name.split('.').pop();
+      const fileName = `${cleanPlate}/${type}-${Date.now()}.${ext}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('expedientes')
+        .upload(fileName, file, { upsert: true });
+
+      if (uploadError) {
+        alert('Error subiendo archivo: ' + uploadError.message);
+        return;
+      }
+
+      const { data } = supabase.storage
+        .from('expedientes')
+        .getPublicUrl(fileName);
+
+      if (type === 'photo') setNewPhotoUrl(data.publicUrl);
+      if (type === 'pdf') setNewDiagnosticPdfUrl(data.publicUrl);
+    } finally {
+      if (type === 'photo') setUploadingPhoto(false);
+      if (type === 'pdf') setUploadingPdf(false);
+    }
+  };
+
   // Revisar si ya hay sesión activa de Supabase
   useEffect(() => {
     const checkSession = async () => {
@@ -494,7 +529,6 @@ export default function App() {
     if (formEl) formEl.scrollIntoView({ behavior: 'smooth' });
   };
 
-  // Pre-llena solo los datos del vehículo y cliente para crear UN NUEVO servicio sin borrar el anterior
   const handleStartNewServiceForVehicle = (veh) => {
     setEditingId(null);
     setNewPlate(veh.plate || '');
@@ -1004,7 +1038,6 @@ export default function App() {
                     </div>
                   )}
 
-                  {/* Solo datos técnicos (SIN precios ni totales) */}
                   {(veh.oilDetails || veh.materialsList) && (
                     <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
                       <h4 className="text-xs font-semibold uppercase tracking-wider text-amber-400">
@@ -1744,26 +1777,40 @@ export default function App() {
                 <div className="space-y-4">
                   <div>
                     <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
-                      URL de Foto (Evidencia)
+                      Foto (Evidencia)
                     </label>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={uploadingPhoto}
+                      onChange={(e) => handleUploadFile(e.target.files?.[0], 'photo')}
+                      className="w-full mb-2 text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-600 file:text-white file:font-semibold hover:file:bg-emerald-500 cursor-pointer"
+                    />
                     <input
                       type="url"
                       value={newPhotoUrl}
                       onChange={(e) => setNewPhotoUrl(e.target.value)}
-                      placeholder="https://ejemplo.com/foto.jpg"
+                      placeholder={uploadingPhoto ? 'Subiendo foto...' : 'La URL se llena sola al subir la foto'}
                       className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm"
                     />
                   </div>
 
                   <div>
                     <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
-                      URL de PDF de diagnóstico (opcional)
+                      PDF de diagnóstico (opcional)
                     </label>
+                    <input
+                      type="file"
+                      accept="application/pdf"
+                      disabled={uploadingPdf}
+                      onChange={(e) => handleUploadFile(e.target.files?.[0], 'pdf')}
+                      className="w-full mb-2 text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500 file:text-slate-950 file:font-semibold hover:file:bg-amber-400 cursor-pointer"
+                    />
                     <input
                       type="url"
                       value={newDiagnosticPdfUrl}
                       onChange={(e) => setNewDiagnosticPdfUrl(e.target.value)}
-                      placeholder="https://drive.google.com/..."
+                      placeholder={uploadingPdf ? 'Subiendo PDF...' : 'La URL se llena sola al subir el PDF'}
                       className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm"
                     />
                   </div>
@@ -1772,13 +1819,18 @@ export default function App() {
 
               <button
                 type="submit"
-                className={`w-full py-4 rounded-xl font-bold transition-all shadow-lg ${
+                disabled={uploadingPhoto || uploadingPdf}
+                className={`w-full py-4 rounded-xl font-bold transition-all shadow-lg disabled:opacity-60 ${
                   editingId
                     ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-emerald-500/10'
                     : 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-amber-500/10'
                 }`}
               >
-                {editingId ? 'Guardar Cambios en la Nube' : 'Guardar Registro y Vincular a QR'}
+                {uploadingPhoto || uploadingPdf
+                  ? 'Subiendo archivo...'
+                  : editingId
+                  ? 'Guardar Cambios en la Nube'
+                  : 'Guardar Registro y Vincular a QR'}
               </button>
             </form>
           </div>
@@ -1825,7 +1877,6 @@ export default function App() {
                       <p className="text-xs text-emerald-400 font-mono font-semibold">Total: {veh.totalCost}</p>
                     )}
 
-                    {/* Botones rápidos para ver PDF o Imagen en Admin */}
                     {(veh.diagnosticPdfUrl || (veh.photos && veh.photos.length > 0)) ? (
                       <div className="flex flex-wrap gap-2 pt-2">
                         {veh.diagnosticPdfUrl && (
