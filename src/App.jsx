@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { 
   Wrench, MapPin, Phone, Search, Calendar, User, CheckCircle2, 
   Settings, ExternalLink, QrCode, Shield, Clock, AlertCircle, 
-  ChevronRight, ArrowRight, Share2, FileText, Plus, Navigation, Lock
+  ChevronRight, ArrowRight, Share2, FileText, Plus, Navigation, Lock, Image
 } from 'lucide-react';
 
 // --- CONEXIÓN A SUPABASE ---
@@ -489,6 +489,34 @@ export default function App() {
     setNewServiceType(veh.serviceType || '');
     setNewFindings(veh.findings || '');
     setNewPhotoUrl(veh.photos && veh.photos.length > 0 ? veh.photos[0] : '');
+
+    const formEl = document.getElementById('vehicle-form-section');
+    if (formEl) formEl.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  // Pre-llena solo los datos del vehículo y cliente para crear UN NUEVO servicio sin borrar el anterior
+  const handleStartNewServiceForVehicle = (veh) => {
+    setEditingId(null);
+    setNewPlate(veh.plate || '');
+    setNewMake(veh.make || '');
+    setNewModel(veh.model || '');
+    setNewYear(veh.year || '');
+    setNewVin(veh.vin || '');
+    setNewFuelLevel('1/2');
+    setNewModality(veh.modality || 'Taller Fijo Especializado');
+    setNewMileage('');
+    setNewNextServiceMileage('');
+    setNewNextServiceDate('');
+    setNewOilDetails('');
+    setNewMaterialsList('');
+    setNewLaborCost('');
+    setNewTotalCost('');
+    setNewDiagnosticPdfUrl('');
+    setNewClientName(veh.clientName || '');
+    setNewClientPhone(veh.clientPhone || '');
+    setNewServiceType('Mantenimiento preventivo completo');
+    setNewFindings('');
+    setNewPhotoUrl('');
 
     const formEl = document.getElementById('vehicle-form-section');
     if (formEl) formEl.scrollIntoView({ behavior: 'smooth' });
@@ -1755,7 +1783,7 @@ export default function App() {
             </form>
           </div>
 
-          {/* Lista de Vehículos Registrados con Botón Editar */}
+          {/* Lista de Vehículos Registrados con Ver PDF/Imagen, Nuevo Servicio y Editar */}
           <div className="p-6 sm:p-8 rounded-3xl bg-slate-900 border border-slate-800 space-y-6 shadow-xl print:hidden">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
@@ -1796,15 +1824,55 @@ export default function App() {
                     {veh.totalCost && (
                       <p className="text-xs text-emerald-400 font-mono font-semibold">Total: {veh.totalCost}</p>
                     )}
+
+                    {/* Botones rápidos para ver PDF o Imagen en Admin */}
+                    {(veh.diagnosticPdfUrl || (veh.photos && veh.photos.length > 0)) ? (
+                      <div className="flex flex-wrap gap-2 pt-2">
+                        {veh.diagnosticPdfUrl && (
+                          <a
+                            href={veh.diagnosticPdfUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-400 text-[11px] font-semibold transition-colors"
+                          >
+                            <FileText className="w-3 h-3" />
+                            <span>Ver PDF</span>
+                          </a>
+                        )}
+                        {veh.photos && veh.photos.length > 0 && (
+                          <a
+                            href={veh.photos[0]}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-[11px] font-semibold transition-colors"
+                          >
+                            <Image className="w-3 h-3" />
+                            <span>Ver imagen</span>
+                          </a>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-[11px] text-slate-500 pt-1">Sin PDF ni imagen cargada</p>
+                    )}
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => handleStartEdit(veh)}
-                    className="w-full py-2 rounded-xl bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-slate-200 border border-slate-700 text-xs font-bold transition-colors"
-                  >
-                    Editar registro
-                  </button>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleStartNewServiceForVehicle(veh)}
+                      className="flex-1 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500 hover:text-slate-950 text-amber-400 border border-amber-500/30 text-xs font-bold transition-colors flex items-center justify-center gap-1"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Nuevo servicio</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleStartEdit(veh)}
+                      className="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition-colors"
+                    >
+                      Editar
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
