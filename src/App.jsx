@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { 
   Wrench, MapPin, Phone, Search, Calendar, User, CheckCircle2, 
   Settings, ExternalLink, QrCode, Shield, Clock, AlertCircle, 
-  ChevronRight, ArrowRight, Share2, FileText, Plus, Navigation, Lock, Image
+  ChevronRight, ArrowRight, Share2, FileText, Plus, Navigation, Lock, Image, Trash2
 } from 'lucide-react';
 
 // --- CONEXIÓN A SUPABASE ---
@@ -214,41 +214,75 @@ export default function App() {
   const [newClientPhone, setNewClientPhone] = useState('');
   const [newServiceType, setNewServiceType] = useState('Mantenimiento preventivo completo');
   const [newFindings, setNewFindings] = useState('');
-  const [newPhotoUrl, setNewPhotoUrl] = useState('');
+  const [newPhotoUrls, setNewPhotoUrls] = useState([]);
+  const [extraPhotoInput, setExtraPhotoInput] = useState('');
 
   // Subida directa a Supabase Storage (bucket: expedientes)
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [uploadingPdf, setUploadingPdf] = useState(false);
 
-  const handleUploadFile = async (file, type) => {
-    if (!file) return;
-    if (type === 'photo') setUploadingPhoto(true);
-    if (type === 'pdf') setUploadingPdf(true);
+  const subirArchivoAExpedientes = async (file, type) => {
+    const cleanPlate = (newPlate || 'sin-placa').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const ext = file.name.split('.').pop() || (type === 'pdf' ? 'pdf' : 'jpg');
+    const fileName = `${cleanPlate}/${type}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from('expedientes')
+      .upload(fileName, file, { upsert: true });
+
+    if (uploadError) {
+      throw new Error(uploadError.message);
+    }
+
+    const { data } = supabase.storage
+      .from('expedientes')
+      .getPublicUrl(fileName);
+
+    return data.publicUrl;
+  };
+
+  const handleUploadPhotos = async (filesList) => {
+    const files = Array.from(filesList || []);
+    if (files.length === 0) return;
+
+    setUploadingPhoto(true);
+    const uploadedUrls = [];
 
     try {
-      const cleanPlate = (newPlate || 'sin-placa').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-      const ext = file.name.split('.').pop();
-      const fileName = `${cleanPlate}/${type}-${Date.now()}.${ext}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from('expedientes')
-        .upload(fileName, file, { upsert: true });
-
-      if (uploadError) {
-        alert('Error subiendo archivo: ' + uploadError.message);
-        return;
+      for (const file of files) {
+        const url = await subirArchivoAExpedientes(file, 'photo');
+        uploadedUrls.push(url);
       }
-
-      const { data } = supabase.storage
-        .from('expedientes')
-        .getPublicUrl(fileName);
-
-      if (type === 'photo') setNewPhotoUrl(data.publicUrl);
-      if (type === 'pdf') setNewDiagnosticPdfUrl(data.publicUrl);
+      setNewPhotoUrls(prev => [...prev, ...uploadedUrls]);
+    } catch (err) {
+      alert('Error subiendo foto(s): ' + err.message);
     } finally {
-      if (type === 'photo') setUploadingPhoto(false);
-      if (type === 'pdf') setUploadingPdf(false);
+      setUploadingPhoto(false);
     }
+  };
+
+  const handleUploadPdf = async (file) => {
+    if (!file) return;
+    setUploadingPdf(true);
+    try {
+      const url = await subirArchivoAExpedientes(file, 'pdf');
+      setNewDiagnosticPdfUrl(url);
+    } catch (err) {
+      alert('Error subiendo PDF: ' + err.message);
+    } finally {
+      setUploadingPdf(false);
+    }
+  };
+
+  const handleAddManualPhotoUrl = () => {
+    const clean = extraPhotoInput.trim();
+    if (!clean) return;
+    setNewPhotoUrls(prev => [...prev, clean]);
+    setExtraPhotoInput('');
+  };
+
+  const handleRemovePhotoAt = (index) => {
+    setNewPhotoUrls(prev => prev.filter((_, idx) => idx !== index));
   };
 
   // Revisar si ya hay sesión activa de Supabase
@@ -499,7 +533,8 @@ export default function App() {
     setNewClientPhone('');
     setNewServiceType('Mantenimiento preventivo completo');
     setNewFindings('');
-    setNewPhotoUrl('');
+    setNewPhotoUrls([]);
+    setExtraPhotoInput('');
   };
 
   const handleStartEdit = (veh) => {
@@ -523,7 +558,8 @@ export default function App() {
     setNewClientPhone(veh.clientPhone || '');
     setNewServiceType(veh.serviceType || '');
     setNewFindings(veh.findings || '');
-    setNewPhotoUrl(veh.photos && veh.photos.length > 0 ? veh.photos[0] : '');
+    setNewPhotoUrls(Array.isArray(veh.photos) ? veh.photos : []);
+    setExtraPhotoInput('');
 
     const formEl = document.getElementById('vehicle-form-section');
     if (formEl) formEl.scrollIntoView({ behavior: 'smooth' });
@@ -550,7 +586,8 @@ export default function App() {
     setNewClientPhone(veh.clientPhone || '');
     setNewServiceType('Mantenimiento preventivo completo');
     setNewFindings('');
-    setNewPhotoUrl('');
+    setNewPhotoUrls([]);
+    setExtraPhotoInput('');
 
     const formEl = document.getElementById('vehicle-form-section');
     if (formEl) formEl.scrollIntoView({ behavior: 'smooth' });
@@ -585,7 +622,7 @@ export default function App() {
       clientPhone: newClientPhone || '',
       serviceType: newServiceType,
       findings: newFindings || 'Sin hallazgos adicionales registrados.',
-      photos: newPhotoUrl ? [newPhotoUrl] : [],
+      photos: newPhotoUrls,
       status: 'Completado'
     };
 
@@ -1097,7 +1134,7 @@ export default function App() {
                     {veh.photos && veh.photos.length > 0 && (
                       <div className="space-y-3">
                         <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                          Evidencia Visual
+                          Evidencia Visual ({veh.photos.length})
                         </h4>
                         <div className="grid grid-cols-2 gap-2">
                           {veh.photos.map((photo, pIdx) => (
@@ -1108,7 +1145,7 @@ export default function App() {
                               rel="noopener noreferrer"
                               className="overflow-hidden rounded-xl border border-slate-700 bg-slate-900 hover:scale-105 transition-transform"
                             >
-                              <img src={photo} alt="Evidencia mecánica" className="w-full h-32 object-cover" />
+                              <img src={photo} alt={`Evidencia mecánica ${pIdx + 1}`} className="w-full h-32 object-cover" />
                             </a>
                           ))}
                         </div>
@@ -1777,22 +1814,53 @@ export default function App() {
                 <div className="space-y-4">
                   <div>
                     <label className="block text-xs uppercase tracking-wider text-slate-400 mb-2 font-semibold">
-                      Foto (Evidencia)
+                      Fotos de Evidencia (puedes seleccionar varias)
                     </label>
                     <input
                       type="file"
                       accept="image/*"
+                      multiple
                       disabled={uploadingPhoto}
-                      onChange={(e) => handleUploadFile(e.target.files?.[0], 'photo')}
+                      onChange={(e) => {
+                        handleUploadPhotos(e.target.files);
+                        e.target.value = '';
+                      }}
                       className="w-full mb-2 text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-600 file:text-white file:font-semibold hover:file:bg-emerald-500 cursor-pointer"
                     />
-                    <input
-                      type="url"
-                      value={newPhotoUrl}
-                      onChange={(e) => setNewPhotoUrl(e.target.value)}
-                      placeholder={uploadingPhoto ? 'Subiendo foto...' : 'La URL se llena sola al subir la foto'}
-                      className="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm"
-                    />
+                    <div className="flex gap-2">
+                      <input
+                        type="url"
+                        value={extraPhotoInput}
+                        onChange={(e) => setExtraPhotoInput(e.target.value)}
+                        placeholder={uploadingPhoto ? 'Subiendo foto(s)...' : 'O pega una URL extra y agrégala'}
+                        className="flex-1 px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddManualPhotoUrl}
+                        className="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold"
+                      >
+                        Agregar
+                      </button>
+                    </div>
+
+                    {newPhotoUrls.length > 0 && (
+                      <div className="grid grid-cols-3 gap-2 mt-3">
+                        {newPhotoUrls.map((url, idx) => (
+                          <div key={idx} className="relative group rounded-xl overflow-hidden border border-slate-700 bg-slate-950">
+                            <img src={url} alt={`Foto ${idx + 1}`} className="w-full h-20 object-cover" />
+                            <button
+                              type="button"
+                              onClick={() => handleRemovePhotoAt(idx)}
+                              className="absolute top-1 right-1 p-1 rounded-md bg-red-600/90 text-white hover:bg-red-500"
+                              title="Quitar foto"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   <div>
@@ -1803,7 +1871,10 @@ export default function App() {
                       type="file"
                       accept="application/pdf"
                       disabled={uploadingPdf}
-                      onChange={(e) => handleUploadFile(e.target.files?.[0], 'pdf')}
+                      onChange={(e) => {
+                        handleUploadPdf(e.target.files?.[0]);
+                        e.target.value = '';
+                      }}
                       className="w-full mb-2 text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500 file:text-slate-950 file:font-semibold hover:file:bg-amber-400 cursor-pointer"
                     />
                     <input
@@ -1898,7 +1969,7 @@ export default function App() {
                             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-[11px] font-semibold transition-colors"
                           >
                             <Image className="w-3 h-3" />
-                            <span>Ver imagen</span>
+                            <span>Ver {veh.photos.length > 1 ? `${veh.photos.length} fotos` : 'imagen'}</span>
                           </a>
                         )}
                       </div>
